@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  SUPER_ADMIN
+  ADMIN
+  EMPLEADO
+}
+
+enum EstadoCita {
+  PENDIENTE
+  CONFIRMADA
+  FINALIZADA
+  CANCELADA
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  QR
+}
+
+enum TipoMovimiento {
+  INGRESO
+  EGRESO
+}
+
+model Usuario {
+  id       Int        @id @default(autoincrement())
+  nombre   String
+  email    String     @unique
+  password String
+  rol      RolUsuario
+  activo   Boolean    @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Cliente {
+  id              Int       @id @default(autoincrement())
+  nombre          String
+  telefono        String?
+  email           String?
+  fechaNacimiento DateTime?
+  observaciones   String?
+
+  citas  Cita[]
+  ventas Venta[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Empleado {
+  id       Int     @id @default(autoincrement())
+  nombre   String
+  telefono String?
+  email    String?
+
+  porcentajeComision Float @default(10)
+
+  activo Boolean @default(true)
+
+  citas  Cita[]
+  ventas Venta[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Categoria {
+  id     Int    @id @default(autoincrement())
+  nombre String @unique
+
+  servicios Servicio[]
+
+  createdAt DateTime @default(now())
+}
+
+model Servicio {
+  id Int @id @default(autoincrement())
+
+  nombre String
+
+  descripcion String?
+
+  precio Decimal
+
+  duracion Int
+
+  categoriaId Int
+
+  categoria Categoria @relation(fields: [categoriaId], references: [id])
+
+  citas Cita[]
+
+  detallesVenta DetalleVenta[]
+
+  createdAt DateTime @default(now())
+}
+
+model Cita {
+  id Int @id @default(autoincrement())
+
+  fecha DateTime
+
+  estado EstadoCita @default(PENDIENTE)
+
+  observaciones String?
+
+  clienteId  Int
+  empleadoId Int
+  servicioId Int
+
+  cliente Cliente @relation(fields: [clienteId], references: [id])
+
+  empleado Empleado @relation(fields: [empleadoId], references: [id])
+
+  servicio Servicio @relation(fields: [servicioId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Diseno {
+  id Int @id @default(autoincrement())
+
+  nombre String
+
+  categoria String
+
+  imagen String?
+
+  precio Decimal
+
+  tiempo Int
+
+  activo Boolean @default(true)
+
+  createdAt DateTime @default(now())
+}
+
+model Producto {
+  id Int @id @default(autoincrement())
+
+  nombre String
+
+  descripcion String?
+
+  precio Decimal
+
+  stock Int
+
+  imagen String?
+
+  activo Boolean @default(true)
+
+  detallesVenta DetalleVenta[]
+
+  createdAt DateTime @default(now())
+}
+
+model Venta {
+  id Int @id @default(autoincrement())
+
+  total Decimal
+
+  metodoPago MetodoPago
+
+  fecha DateTime @default(now())
+
+  clienteId Int?
+
+  empleadoId Int
+
+  cliente Cliente? @relation(fields: [clienteId], references: [id])
+
+  empleado Empleado @relation(fields: [empleadoId], references: [id])
+
+  detalles DetalleVenta[]
+}
+
+model DetalleVenta {
+  id Int @id @default(autoincrement())
+
+  ventaId Int
+
+  productoId Int?
+
+  servicioId Int?
+
+  cantidad Int @default(1)
+
+  precio Decimal
+
+  venta Venta @relation(fields: [ventaId], references: [id])
+
+  producto Producto? @relation(fields: [productoId], references: [id])
+
+  servicio Servicio? @relation(fields: [servicioId], references: [id])
+}
+
+model MovimientoCaja {
+  id Int @id @default(autoincrement())
+
+  concepto String
+
+  tipo TipoMovimiento
+
+  valor Decimal
+
+  observacion String?
+
+  fecha DateTime @default(now())
+}
+
+model Caja {
+  id             Int      @id @default(autoincrement())
+  fecha          DateTime @default(now())
+
+  montoInicial   Decimal
+  montoFinal     Decimal?
+
+  abierta        Boolean @default(true)
+
+  createdAt      DateTime @default(now())
+}
